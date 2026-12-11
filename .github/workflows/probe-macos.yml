@@ -1,0 +1,19 @@
+name: probe-macos
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14, macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    steps:
+      - name: Info
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
