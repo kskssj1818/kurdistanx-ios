@@ -2,28 +2,31 @@ name: Build unsigned IPA
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 30
-
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Toolchain
+        run: |
+          uname -m
+          xcodebuild -version
+          sw_vers
 
-      - name: Install XcodeGen
+      - name: XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
+      - name: Generate project
         run: xcodegen generate
 
-      - name: Build (no code signing)
+      - name: Build
         run: |
           set -euo pipefail
           xcodebuild \
@@ -39,21 +42,28 @@ jobs:
             CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
             build
 
-      - name: Package unsigned IPA
+      - name: Package IPA
         run: |
           set -euo pipefail
           APP="build/Release-iphoneos/KurdistanX.app"
-          test -d "$APP" || { echo "APP not found"; exit 1; }
+          test -d "$APP"
           rm -rf Payload KurdistanX-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry KurdistanX-unsigned.ipa Payload
           ls -lh KurdistanX-unsigned.ipa
-          unzip -l KurdistanX-unsigned.ipa | head -30
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: KurdistanX-unsigned-ipa
           path: KurdistanX-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.$(date +%Y%m%d%H%M)"
+          gh release create "$TAG" KurdistanX-unsigned.ipa \
+            --title "KurdistanX $TAG" \
+            --notes "Unsigned IPA build" || true
