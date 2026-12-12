@@ -146,7 +146,7 @@ extension WebViewModel: WKUIDelegate {
                  runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping () -> Void) {
-        present(title: nil, message: message, completion: completionHandler)
+        present(title: nil, message: message, completion: { _ in completionHandler() })
     }
 
     func webView(_ webView: WKWebView,
